@@ -12,7 +12,7 @@ import java.awt.geom.RoundRectangle2D;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.widgets.Widget;
-import net.runelite.api.widgets.WidgetInfo;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
@@ -98,10 +98,10 @@ public class StarAfkTimerOverlay extends Overlay
 
         if (config.showChatbox())
         {
-            subtractWidgetBounds(overlayArea, WidgetInfo.CHATBOX_PARENT, 0);
-            subtractWidgetBounds(overlayArea, WidgetInfo.CHATBOX, 0);
-            subtractWidgetBounds(overlayArea, WidgetInfo.RESIZABLE_VIEWPORT_CHATBOX_PARENT, 0);
-            subtractWidgetBounds(overlayArea, WidgetInfo.RESIZABLE_VIEWPORT_BOTTOM_LINE_CHATBOX_PARENT, 0);
+            subtractWidgetBounds(overlayArea, InterfaceID.Chatbox.UNIVERSE, 0);
+            subtractWidgetBounds(overlayArea, InterfaceID.Chatbox.CHATAREA, 0);
+            subtractWidgetBounds(overlayArea, InterfaceID.ToplevelOsrsStretch.CHAT_CONTAINER, 0);
+            subtractWidgetBounds(overlayArea, InterfaceID.ToplevelPreEoc.CHAT_CONTAINER, 0);
         }
 
         if (config.showSpecialAttackOrb())
@@ -113,10 +113,9 @@ public class StarAfkTimerOverlay extends Overlay
         graphics.fill(overlayArea);
     }
 
-    @SuppressWarnings("deprecation")
-    private void subtractWidgetBounds(Area overlayArea, WidgetInfo widgetInfo, int padding)
+    private void subtractWidgetBounds(Area overlayArea, int componentId, int padding)
     {
-        Widget widget = client.getWidget(widgetInfo);
+        Widget widget = client.getWidget(componentId);
 
         if (widget == null || widget.isHidden())
         {
@@ -140,10 +139,9 @@ public class StarAfkTimerOverlay extends Overlay
         overlayArea.subtract(new Area(paddedBounds));
     }
 
-    @SuppressWarnings("deprecation")
     private void subtractSpecialAttackOrbAndText(Area overlayArea)
     {
-        Widget widget = client.getWidget(WidgetInfo.MINIMAP_SPEC_ORB);
+        Widget widget = client.getWidget(InterfaceID.Orbs.ORB_SPECENERGY);
 
         if (widget == null || widget.isHidden())
         {
