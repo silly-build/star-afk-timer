@@ -29,6 +29,7 @@ import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.HotkeyListener;
+import net.runelite.client.Notifier;
 
 @PluginDescriptor(
         name = "Star AFK Timer",
@@ -70,6 +71,9 @@ public class StarAfkTimerPlugin extends Plugin
     @Inject
     private StarAfkTimerConfig config;
 
+    @Inject
+    private Notifier notifier;
+
     private GameObject starObject;
     private NPC starNpc;
     private WorldPoint starLocation;
@@ -79,6 +83,7 @@ public class StarAfkTimerPlugin extends Plugin
     private boolean hotkeyDisabled = false;
     private boolean suppressedByNonStarClick = false;
     private int estimatedLayerTicks = -1;
+    private boolean warningSounded = false;
 
     private final HotkeyListener toggleHotkeyListener = new HotkeyListener(() -> config.toggleHotkey())
     {
@@ -246,6 +251,7 @@ public class StarAfkTimerPlugin extends Plugin
         currentlyMiningStar = miningNow;
 
         updateLayerTimerFromHealth();
+        checkLayerWarning();
     }
 
     boolean shouldRenderOverlay()
@@ -567,6 +573,30 @@ public class StarAfkTimerPlugin extends Plugin
         ));
     }
 
+    private void checkLayerWarning()
+    {
+        if (!config.playSound() || estimatedLayerTicks < 0)
+        {
+            warningSounded = false;
+            return;
+        }
+
+        int warningTicks = (int) Math.round(config.warningSeconds() / 0.6);
+
+        if (estimatedLayerTicks <= warningTicks)
+        {
+            if (!warningSounded)
+            {
+                notifier.notify("Star layer ending soon!");
+                warningSounded = true;
+            }
+        }
+        else
+        {
+            warningSounded = false;
+        }
+    }
+
     private boolean isLikelyMining(Player player)
     {
         return player.getAnimation() != -1;
@@ -630,5 +660,6 @@ public class StarAfkTimerPlugin extends Plugin
         currentlyMiningStar = false;
         suppressedByNonStarClick = false;
         estimatedLayerTicks = -1;
+        warningSounded = false;
     }
 }
