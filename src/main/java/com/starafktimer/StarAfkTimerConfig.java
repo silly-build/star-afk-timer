@@ -129,4 +129,30 @@ public interface StarAfkTimerConfig extends Config
 	{
 		return false;
 	}
+
+	@ConfigItem(
+			position = 10,
+			keyName = "playSound",
+			name = "Play sound near layer end",
+			description = "Plays a notification sound shortly before the current star layer completes"
+	)
+	default boolean playSound()
+	{
+		return true;
+	}
+
+	@Range(
+			min = 5,
+			max = 120
+	)
+	@ConfigItem(
+			position = 11,
+			keyName = "warningSeconds",
+			name = "Warning threshold (seconds)",
+			description = "How many seconds before layer completion to play the sound"
+	)
+	default int warningSeconds()
+	{
+		return 30;
+	}
 }
