@@ -5,6 +5,7 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.geom.Area;
 import java.awt.geom.Ellipse2D;
@@ -21,6 +22,10 @@ import net.runelite.client.ui.overlay.OverlayPriority;
 public class StarAfkTimerOverlay extends Overlay
 {
     private static final double SECONDS_PER_GAME_TICK = 0.6;
+
+    private static final int EDGE_MARGIN = 20;
+    private static final int TEXT_LINE_GAP = 4;
+    private static final double TIER_FONT_RATIO = 22.0 / 34.0;
 
     private static final double SPEC_ORB_DIAMETER = 26.0;
     private static final int SPEC_ORB_X_OFFSET = 27;
@@ -66,17 +71,86 @@ public class StarAfkTimerOverlay extends Overlay
 
         String mainText = getMainText();
         String tierText = getTierText();
+        boolean hasTierText = tierText != null && !tierText.isEmpty();
 
         Font originalFont = graphics.getFont();
 
-        graphics.setFont(new Font("SansSerif", Font.BOLD, 34));
-        drawCenteredText(graphics, mainText, canvasSize.width, canvasSize.height / 2 - 6);
+        int mainFontSize = Math.max(1, config.timerFontSize());
+        int tierFontSize = Math.max(1, (int) Math.round(mainFontSize * TIER_FONT_RATIO));
 
-        graphics.setFont(new Font("SansSerif", Font.BOLD, 22));
-        drawCenteredText(graphics, tierText, canvasSize.width, canvasSize.height / 2 + 28);
+        Font mainFont = new Font("SansSerif", Font.BOLD, mainFontSize);
+        Font tierFont = new Font("SansSerif", Font.BOLD, tierFontSize);
+
+        FontMetrics mainMetrics = graphics.getFontMetrics(mainFont);
+        FontMetrics tierMetrics = hasTierText ? graphics.getFontMetrics(tierFont) : null;
+
+        int mainTextHeight = mainMetrics.getAscent() + mainMetrics.getDescent();
+        int tierTextHeight = hasTierText ? tierMetrics.getAscent() + tierMetrics.getDescent() : 0;
+        int lineGap = hasTierText ? TEXT_LINE_GAP : 0;
+
+        int blockWidth = Math.max(
+                mainMetrics.stringWidth(mainText),
+                hasTierText ? tierMetrics.stringWidth(tierText) : 0
+        );
+        int blockHeight = mainTextHeight + lineGap + tierTextHeight;
+
+        Point origin = computeBlockOrigin(config.timerPosition(), canvasSize, blockWidth, blockHeight);
+
+        int mainBaselineY = origin.y + mainMetrics.getAscent();
+        graphics.setFont(mainFont);
+        drawCenteredText(graphics, mainText, origin.x, blockWidth, mainBaselineY);
+
+        if (hasTierText)
+        {
+            int tierBaselineY = mainBaselineY + mainMetrics.getDescent() + lineGap + tierMetrics.getAscent();
+            graphics.setFont(tierFont);
+            drawCenteredText(graphics, tierText, origin.x, blockWidth, tierBaselineY);
+        }
 
         graphics.setFont(originalFont);
         return null;
+    }
+
+    private Point computeBlockOrigin(TimerPosition position, Dimension canvasSize, int blockWidth, int blockHeight)
+    {
+        int x;
+        int y;
+
+        switch (position)
+        {
+            case NORTH_WEST:
+            case WEST:
+            case SOUTH_WEST:
+                x = EDGE_MARGIN;
+                break;
+            case NORTH_EAST:
+            case EAST:
+            case SOUTH_EAST:
+                x = canvasSize.width - blockWidth - EDGE_MARGIN;
+                break;
+            default:
+                x = (canvasSize.width - blockWidth) / 2;
+                break;
+        }
+
+        switch (position)
+        {
+            case NORTH_WEST:
+            case NORTH:
+            case NORTH_EAST:
+                y = EDGE_MARGIN;
+                break;
+            case SOUTH_WEST:
+            case SOUTH:
+            case SOUTH_EAST:
+                y = canvasSize.height - blockHeight - EDGE_MARGIN;
+                break;
+            default:
+                y = (canvasSize.height - blockHeight) / 2;
+                break;
+        }
+
+        return new Point(x, y);
     }
 
     private Color getOverlayColor()
@@ -205,7 +279,7 @@ public class StarAfkTimerOverlay extends Overlay
         return "";
     }
 
-    private void drawCenteredText(Graphics2D graphics, String text, int canvasWidth, int y)
+    private void drawCenteredText(Graphics2D graphics, String text, int blockX, int blockWidth, int baselineY)
     {
         if (text == null || text.isEmpty())
         {
@@ -213,13 +287,13 @@ public class StarAfkTimerOverlay extends Overlay
         }
 
         FontMetrics metrics = graphics.getFontMetrics();
-        int x = (canvasWidth - metrics.stringWidth(text)) / 2;
+        int x = blockX + (blockWidth - metrics.stringWidth(text)) / 2;
 
         graphics.setColor(Color.BLACK);
-        graphics.drawString(text, x + 2, y + 2);
+        graphics.drawString(text, x + 2, baselineY + 2);
 
         graphics.setColor(Color.WHITE);
-        graphics.drawString(text, x, y);
+        graphics.drawString(text, x, baselineY);
     }
 
     private String formatTicks(int ticks)
