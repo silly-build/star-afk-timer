@@ -155,4 +155,30 @@ public interface StarAfkTimerConfig extends Config
 	{
 		return 30;
 	}
+
+	@ConfigItem(
+			position = 12,
+			keyName = "timerPosition",
+			name = "Timer position",
+			description = "Where on the screen to display the timer text"
+	)
+	default TimerPosition timerPosition()
+	{
+		return TimerPosition.CENTER;
+	}
+
+	@Range(
+			min = 10,
+			max = 72
+	)
+	@ConfigItem(
+			position = 13,
+			keyName = "timerFontSize",
+			name = "Timer font size",
+			description = "Size of the main timer text. The layer/tier text scales with it"
+	)
+	default int timerFontSize()
+	{
+		return 34;
+	}
 }
